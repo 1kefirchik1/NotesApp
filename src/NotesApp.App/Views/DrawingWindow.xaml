@@ -1,0 +1,28 @@
+<Window x:Class="NotesApp.Ui.Views.DrawingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Рисунок" Width="980" Height="700" MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Style="{DynamicResource ThemedWindow}">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="8">
+            <RadioButton x:Name="PenMode" Content="Кисть" IsChecked="True" Checked="OnModeChanged" Margin="4" VerticalAlignment="Center"/>
+            <RadioButton x:Name="EraserMode" Content="Ластик" Checked="OnModeChanged" Margin="4" VerticalAlignment="Center"/>
+            <StackPanel x:Name="Palette" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Толщина" Margin="8,0,4,0" VerticalAlignment="Center"/>
+            <Slider x:Name="SizeSlider" Minimum="1" Maximum="40" Value="4" Width="130" VerticalAlignment="Center"
+                    IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OnThicknessChanged"/>
+            <TextBlock Text="{Binding Value, ElementName=SizeSlider}" Width="26" Margin="4,0" VerticalAlignment="Center"/>
+            <Button Content="Отменить штрих" Click="OnUndo"/>
+            <Button Content="Очистить" Click="OnClear"/>
+        </WrapPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="8">
+            <Button Content="Отмена" IsCancel="True"/>
+            <Button Content="Вставить в заметку" Click="OnInsert"/>
+        </StackPanel>
+        <Viewbox Margin="8,0">
+            <Border BorderBrush="Gray" BorderThickness="1" Background="White">
+                <InkCanvas x:Name="Ink" Width="1000" Height="620" Background="White"/>
+            </Border>
+        </Viewbox>
+    </DockPanel>
+</Window>

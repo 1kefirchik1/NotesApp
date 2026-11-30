@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/NotesApp.App/NotesApp.App.csproj" />
+  <Project Path="src/NotesApp.Core/NotesApp.Core.csproj" />
+  <Project Path="src/NotesApp.Storage/NotesApp.Storage.csproj" />
+</Solution>
