@@ -1,0 +1,23 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+      - uses: actions/upload-artifact@v5
+        with:
+          name: NotesApp-Setup
+          path: dist/NotesApp-Setup-*.exe
+          if-no-files-found: error
