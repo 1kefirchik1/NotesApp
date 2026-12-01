@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using NotesApp.Core.Services;
@@ -15,31 +15,25 @@ namespace NotesApp.Ui;
 /// <summary>Точка сборки приложения: здесь создаются все объекты и связываются слои.</summary>
 public partial class App : Application
 {
-    // Это же имя указано в AppMutex установщика.
-    private const string MutexName = "NotesApp.SingleInstance";
-    private const string ActivateEventName = "NotesApp.Activate";
-
-    private Mutex? _mutex;
-    private EventWaitHandle? _activateEvent;
-    private RegisteredWaitHandle? _activateWait;
+    private SingleInstance? _instance;
     private FileLogger? _logger;
     private MainViewModel? _viewModel;
     private bool _showingError;
-
-    [DllImport("user32.dll")]
-    private static extern bool AllowSetForegroundWindow(int processId);
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        _mutex = new Mutex(true, MutexName, out var isFirst);
-        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
-        if (!isFirst)
+        // Пути приводим к полным сразу: у первого экземпляра другая текущая папка.
+        var startFiles = ToFullPaths(e.Args);
+
+        _instance = new SingleInstance();
+        if (!_instance.IsFirst)
         {
-            // Второй экземпляр только показывает уже открытое окно.
-            AllowSetForegroundWindow(-1);
-            _activateEvent.Set();
+            // Второй экземпляр передаёт файлы уже открытому окну и закрывается.
+            if (!_instance.Send(startFiles))
+                MessageBox.Show("«Заметки» уже запущены, но не отвечают. Закройте их и попробуйте снова.",
+                    "Заметки", MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown();
             return;
         }
@@ -75,8 +69,11 @@ public partial class App : Application
             var editor = window.CreateEditorHost(paths.Images);
             var dialogs = new DialogService(window);
 
+            var images = new ImageService(files);
+
             _viewModel = new MainViewModel(
-                notes, attachments, new ImageService(files), new HtmlExportService(files),
+                notes, attachments, images, new FileImportService(notes, attachments, images),
+                new HtmlExportService(files),
                 editor, dialogs, new AutoSaveService(notes, _logger), themes,
                 new ScreenCaptureService(), new FileIconProvider(), new FileLauncher(),
                 settings, _logger);
@@ -85,8 +82,14 @@ public partial class App : Application
             MainWindow = window;
             window.Show();
 
-            _activateWait = ThreadPool.RegisterWaitForSingleObject(_activateEvent,
-                (_, _) => Dispatcher.BeginInvoke(window.BringToFront), null, Timeout.Infinite, false);
+            var viewModel = _viewModel;
+            _instance.Listen(
+                paths => Dispatcher.BeginInvoke(() =>
+                {
+                    window.BringToFront();
+                    _ = viewModel.OpenFilesAsync(paths);
+                }),
+                ex => _logger.Error("Не удалось принять файл от второго экземпляра", ex));
 
             try
             {
@@ -96,6 +99,9 @@ public partial class App : Application
             {
                 _logger.Error("Не удалось очистить удалённые файлы", ex);
             }
+
+            // Файлы из командной строки дождутся запуска редактора.
+            _ = viewModel.OpenFilesAsync(startFiles);
         }
         catch (Exception ex)
         {
@@ -115,10 +121,26 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _activateWait?.Unregister(null);
-        _activateEvent?.Dispose();
-        _mutex?.Dispose();
+        _instance?.Dispose();
         base.OnExit(e);
+    }
+
+    private static string[] ToFullPaths(IEnumerable<string> arguments)
+    {
+        var result = new List<string>();
+        foreach (var argument in arguments.Where(a => !string.IsNullOrWhiteSpace(a)))
+        {
+            try
+            {
+                result.Add(Path.GetFullPath(argument));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                result.Add(argument); // об ошибке сообщит открытие файла
+            }
+        }
+
+        return [.. result];
     }
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

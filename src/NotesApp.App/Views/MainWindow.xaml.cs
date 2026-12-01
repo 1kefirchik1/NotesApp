@@ -111,6 +111,22 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => _ = _viewModel?.AttachDroppedAsync(paths)));
     }
 
+    // Файлы, брошенные на список слева, открываются как отдельные заметки.
+    private void OnOpenDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        e.Effects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void OnOpenDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        e.Handled = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background,
+            new Action(() => _ = _viewModel?.OpenFilesAsync(paths)));
+    }
+
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);

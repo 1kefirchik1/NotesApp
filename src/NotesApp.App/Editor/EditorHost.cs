@@ -90,6 +90,12 @@ public sealed class EditorHost(WebView2 view, string imagesFolder, FileLogger lo
         return CallAsync("setTheme", dark);
     }
 
+    public async Task<string> GetTextAsync()
+    {
+        var result = await view.CoreWebView2.ExecuteScriptAsync("window.editorApi.getText()");
+        return JsonSerializer.Deserialize<string>(result, Json) ?? "";
+    }
+
     public async Task<bool> ExportPdfAsync(string path, string title, IReadOnlyList<string> attachmentLines)
     {
         await CallAsync("preparePrint", title, attachmentLines);

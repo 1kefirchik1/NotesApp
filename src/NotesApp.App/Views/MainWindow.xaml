@@ -10,6 +10,7 @@
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Modifiers="Control" Key="N" Command="{Binding NewNoteCommand}"/>
+        <KeyBinding Modifiers="Control" Key="O" Command="{Binding OpenFileCommand}"/>
     </Window.InputBindings>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -18,10 +19,12 @@
             <ColumnDefinition Width="*" MinWidth="420"/>
         </Grid.ColumnDefinitions>
 
-        <DockPanel Background="{DynamicResource PanelBrush}">
+        <DockPanel Background="{DynamicResource PanelBrush}" AllowDrop="True"
+                   PreviewDragOver="OnOpenDragOver" PreviewDrop="OnOpenDrop">
             <Grid DockPanel.Dock="Top" Margin="8,8,8,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
@@ -40,7 +43,8 @@
                     </TextBlock.Style>
                 </TextBlock>
                 <Button Grid.Column="1" Content="＋" ToolTip="Новая заметка (Ctrl+N)" Command="{Binding NewNoteCommand}"/>
-                <Button Grid.Column="2" Content="◐" ToolTip="Светлая или тёмная тема" Command="{Binding ToggleThemeCommand}"/>
+                <Button Grid.Column="2" Content="📂" ToolTip="Открыть файл (Ctrl+O)" Command="{Binding OpenFileCommand}"/>
+                <Button Grid.Column="3" Content="◐" ToolTip="Светлая или тёмная тема" Command="{Binding ToggleThemeCommand}"/>
             </Grid>
 
             <ListBox x:Name="NoteList" ItemsSource="{Binding Notes}" SelectedItem="{Binding SelectedNote}">

@@ -2,4 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Кодировка Windows-1251 для старых русских текстовых файлов. -->
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.*" />
+  </ItemGroup>
 </Project>

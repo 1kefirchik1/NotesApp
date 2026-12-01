@@ -490,6 +490,16 @@
       document.getElementById('printTitle').textContent = '';
       document.getElementById('printFiles').replaceChildren();
     },
+    getText() {
+      // Копия нужна, чтобы дописать отметки чек-листа, не меняя саму заметку.
+      const copy = editor.cloneNode(true);
+      copy.querySelectorAll('ul.checklist > li').forEach(li =>
+        li.prepend(li.getAttribute('data-checked') === 'true' ? '[x] ' : '[ ] '));
+      sheet.appendChild(copy);
+      const text = copy.innerText;
+      copy.remove();
+      return text;
+    },
     focus() {
       if (restoreSelection()) rememberSelection();
     }

@@ -17,6 +17,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly NoteService _notes;
     private readonly AttachmentService _attachments;
     private readonly ImageService _images;
+    private readonly FileImportService _import;
     private readonly HtmlExportService _export;
     private readonly IEditorHost _editor;
     private readonly DialogService _dialogs;
@@ -28,6 +29,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly FileLogger _logger;
     private readonly SemaphoreSlim _switchGate = new(1, 1);
+    private readonly Queue<string> _openQueue = new();
 
     private NoteListItemViewModel? _selectedNote;
     private string _searchText = "";
@@ -36,16 +38,18 @@ public sealed class MainViewModel : ObservableObject
     private long? _currentId;
     private bool _currentPinned;
     private bool _isReady;
+    private bool _openingFiles;
     private int _busy;
 
     public MainViewModel(NoteService notes, AttachmentService attachments, ImageService images,
-        HtmlExportService export, IEditorHost editor, DialogService dialogs, AutoSaveService autoSave,
+        FileImportService import, HtmlExportService export, IEditorHost editor, DialogService dialogs, AutoSaveService autoSave,
         ThemeService themes, ScreenCaptureService capture, FileIconProvider icons, FileLauncher launcher,
         AppSettings settings, FileLogger logger)
     {
         _notes = notes;
         _attachments = attachments;
         _images = images;
+        _import = import;
         _export = export;
         _editor = editor;
         _dialogs = dialogs;
@@ -60,6 +64,7 @@ public sealed class MainViewModel : ObservableObject
         NewNoteCommand = new AsyncRelayCommand(() => RunAsync(NewNoteAsync));
         DeleteNoteCommand = new AsyncRelayCommand<NoteListItemViewModel?>(item => RunAsync(() => DeleteNoteAsync(item)));
         TogglePinCommand = new AsyncRelayCommand<NoteListItemViewModel?>(item => RunAsync(() => TogglePinAsync(item)));
+        OpenFileCommand = new AsyncRelayCommand(() => RunAsync(PickAndOpenAsync));
         ToggleThemeCommand = new AsyncRelayCommand(() => RunAsync(ToggleThemeAsync));
         ExportCommand = new AsyncRelayCommand(() => RunAsync(ExportAsync));
         AttachCommand = new AsyncRelayCommand(() => RunAsync(PickAttachmentsAsync));
@@ -85,6 +90,7 @@ public sealed class MainViewModel : ObservableObject
     public IAsyncRelayCommand NewNoteCommand { get; }
     public IAsyncRelayCommand<NoteListItemViewModel?> DeleteNoteCommand { get; }
     public IAsyncRelayCommand<NoteListItemViewModel?> TogglePinCommand { get; }
+    public IAsyncRelayCommand OpenFileCommand { get; }
     public IAsyncRelayCommand ToggleThemeCommand { get; }
     public IAsyncRelayCommand ExportCommand { get; }
     public IAsyncRelayCommand AttachCommand { get; }
@@ -148,6 +154,14 @@ public sealed class MainViewModel : ObservableObject
         if (first is not null) SelectedNote = first;
         else await _editor.UnloadAsync();
         RaiseNoteState();
+        _ = RunAsync(ProcessOpenQueueAsync);
+    }
+
+    /// <summary>Открывает файлы как заметки. До запуска редактора они ждут в очереди.</summary>
+    public Task OpenFilesAsync(IReadOnlyList<string> paths)
+    {
+        foreach (var path in paths) _openQueue.Enqueue(path);
+        return RunAsync(ProcessOpenQueueAsync);
     }
 
     public void SaveNow() => _autoSave.Flush();
@@ -180,6 +194,80 @@ public sealed class MainViewModel : ObservableObject
         if (_currentId is { } id) await AddFilesAsync(id, paths, inlineImages: false);
         else _dialogs.Info("Сначала создайте или выберите заметку.");
     });
+
+    private async Task PickAndOpenAsync()
+    {
+        var text = string.Join(";", TextFiles.Extensions.Select(x => "*" + x));
+        var files = _dialogs.PickFiles("Открыть файл", $"Все файлы|*.*|Текстовые файлы|{text}");
+        if (files.Count > 0) await OpenFilesAsync(files);
+    }
+
+    private async Task ProcessOpenQueueAsync()
+    {
+        if (!_isReady || _openingFiles) return;
+        _openingFiles = true;
+        var errors = new List<string>();
+        try
+        {
+            while (_openQueue.Count > 0)
+            {
+                await WaitForDialogsAsync();
+                var path = _openQueue.Dequeue();
+                try
+                {
+                    await OpenFileAsync(path);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"Не удалось открыть файл {path}", ex);
+                    errors.Add($"{Path.GetFileName(path)}: {ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            _openingFiles = false;
+        }
+
+        if (errors.Count > 0) _dialogs.Error("Не удалось открыть:\n" + string.Join("\n", errors.Take(10)));
+    }
+
+    private async Task OpenFileAsync(string path)
+    {
+        SetBusy(+1);
+        try
+        {
+            Status = $"Открываю «{Path.GetFileName(path)}»…";
+            var result = await _import.OpenAsync(path);
+            await WaitForDialogsAsync(); // пока копировался файл, пользователь мог открыть диалог
+
+            await _switchGate.WaitAsync();
+            try
+            {
+                await FlushAsync();
+                _searchText = "";
+                OnPropertyChanged(nameof(SearchText));
+                RefreshList();
+                await ShowNoteAsync(result.NoteId);
+                _selectedNote = CurrentItem;
+                OnPropertyChanged(nameof(SelectedNote));
+                Status = result.Message;
+            }
+            finally
+            {
+                _switchGate.Release();
+            }
+        }
+        finally
+        {
+            SetBusy(-1);
+        }
+    }
+
+    private async Task WaitForDialogsAsync()
+    {
+        while (_dialogs.IsBlocking) await Task.Delay(300);
+    }
 
     private async Task CollectPendingAsync()
     {
@@ -474,8 +562,11 @@ public sealed class MainViewModel : ObservableObject
         var title = string.IsNullOrWhiteSpace(note.Title) ? "Заметка" : note.Title;
         var safe = string.Join("_", title.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
         if (safe.Length > 80) safe = safe[..80];
+        // Заметка, открытая из текстового файла, по умолчанию сохраняется обратно как текст.
+        var textPatterns = string.Join(";", TextFiles.Extensions.Select(x => "*" + x));
         var target = _dialogs.PickSavePath("Экспорт заметки", safe.Length == 0 ? "Заметка" : safe,
-            "Веб-страница (*.html)|*.html|Документ PDF (*.pdf)|*.pdf");
+            $"Веб-страница (*.html)|*.html|Документ PDF (*.pdf)|*.pdf|Текстовый файл|{textPatterns}",
+            TextFiles.IsTextName(safe) ? 3 : 1);
         if (target is not { } choice) return;
 
         var attachments = _attachments.ListForNote(id);
@@ -486,6 +577,11 @@ public sealed class MainViewModel : ObservableObject
                 .ToList();
             if (_currentId != id || !await _editor.ExportPdfAsync(choice.Path, title, lines))
                 throw new IOException("Не удалось создать PDF. Проверьте, что файл не открыт в другой программе.");
+        }
+        else if (choice.FilterIndex == 3)
+        {
+            if (_currentId != id) throw new IOException("Заметка сменилась во время экспорта. Повторите.");
+            await TextFiles.WriteAsync(choice.Path, await _editor.GetTextAsync());
         }
         else
         {

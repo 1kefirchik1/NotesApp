@@ -20,6 +20,9 @@ public interface IEditorHost
 
     Task InsertImageAsync(long noteId, string url);
     Task SetThemeAsync(bool dark);
+
+    /// <summary>Текст открытой заметки без оформления, с сохранением пробелов и строк.</summary>
+    Task<string> GetTextAsync();
     Task<bool> ExportPdfAsync(string path, string title, IReadOnlyList<string> attachmentLines);
     void Focus();
 }

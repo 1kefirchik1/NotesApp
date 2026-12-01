@@ -2,7 +2,7 @@
 #define AppName "Заметки"
 #define AppExe "NotesApp.exe"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #define PublishDir "..\dist\publish"
 #define WebView2Setup "MicrosoftEdgeWebview2Setup.exe"
@@ -32,7 +32,9 @@ MinVersion=10.0
 ; Без прав администратора по умолчанию; "для всех пользователей" можно выбрать в диалоге.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-; Не даёт обновлять или удалять запущенное приложение. Имя совпадает с мьютексом в App.xaml.cs.
+; Проводник сразу узнаёт о новых способах открытия файлов.
+ChangesAssociations=yes
+; Не даёт обновлять или удалять запущенное приложение. Имя совпадает с мьютексом в SingleInstance.cs.
 AppMutex=NotesApp.SingleInstance
 
 [Languages]
@@ -40,6 +42,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "contextmenu"; Description: "Добавить пункт «Открыть в Заметках» в меню файлов"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -50,6 +53,31 @@ Source: "redist\{#WebView2Setup}"; DestDir: "{tmp}"; Flags: deleteafterinstall; 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+
+[Registry]
+; Приложение только добавляется в "Открыть с помощью". Программы по умолчанию не меняются.
+Root: HKA; Subkey: "Software\Classes\NotesApp.File"; ValueType: string; ValueData: "Текстовый файл"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\NotesApp.File\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Classes\NotesApp.File\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.txt\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.log\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.csv\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.json\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.xml\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.ini\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.cfg\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.conf\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.yaml\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.yml\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.srt\OpenWithProgids"; ValueType: string; ValueName: "NotesApp.File"; ValueData: ""; Flags: uninsdeletevalue
+; Выбор приложения для любого другого типа файла.
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
+; Пункт в контекстном меню (в Windows 11 он находится в "Показать дополнительные параметры").
+Root: HKA; Subkey: "Software\Classes\*\shell\NotesApp"; ValueType: string; ValueData: "Открыть в Заметках"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\*\shell\NotesApp"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe}"; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\*\shell\NotesApp\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: contextmenu
 
 [Run]
 #ifexist AddBackslash(SourcePath) + "redist\" + WebView2Setup

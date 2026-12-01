@@ -16,6 +16,7 @@ public sealed class HtmlExportService(IFileStore files)
         ul.checklist>li::before{content:"";position:absolute;left:2px;top:.3em;width:13px;height:13px;border:1.5px solid #555;border-radius:3px}
         ul.checklist>li[data-checked="true"]{color:#777;text-decoration:line-through}
         ul.checklist>li[data-checked="true"]::before{content:"✓";font-size:12px;line-height:13px;text-align:center}
+        pre{white-space:pre-wrap}
         .files{margin-top:32px;border-top:1px solid #ccc}
         """;
 

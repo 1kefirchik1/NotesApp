@@ -21,6 +21,13 @@ public sealed class NoteService(
     public void UpdateContent(long id, string html, string plainText) =>
         notes.UpdateContent(id, html, plainText);
 
+    /// <summary>Заметка с тем же названием и содержимым, чтобы не плодить копии одного файла.</summary>
+    public long? FindIdentical(string title, string html) =>
+        notes.List(title)
+            .Where(n => n.Title == title)
+            .Select(n => (long?)n.Id)
+            .FirstOrDefault(id => notes.Get(id!.Value)?.Content == html);
+
     public static string NormalizeTitle(string title)
     {
         var clean = title.ReplaceLineEndings(" ");
