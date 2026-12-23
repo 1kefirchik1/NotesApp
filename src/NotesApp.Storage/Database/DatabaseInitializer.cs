@@ -2,7 +2,7 @@ namespace NotesApp.Storage.Database;
 
 public sealed class DatabaseInitializer(SqliteConnectionFactory factory)
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 3;
 
     private const string Schema = """
         CREATE TABLE IF NOT EXISTS notes (
@@ -32,13 +32,36 @@ public sealed class DatabaseInitializer(SqliteConnectionFactory factory)
         );
         """;
 
+    // Версия 3: папки и скрытое содержимое. Строки DROP убирают следы синхронизации из версии 1.2,
+    // если база уже была обновлена ею.
+    private const string FolderSchema = """
+        DROP TRIGGER IF EXISTS tr_note_added;
+        DROP TRIGGER IF EXISTS tr_note_changed;
+        DROP TRIGGER IF EXISTS tr_note_removed;
+        DROP TRIGGER IF EXISTS tr_file_added;
+        DROP TRIGGER IF EXISTS tr_file_changed;
+        DROP TRIGGER IF EXISTS tr_file_removed;
+        DROP INDEX IF EXISTS ix_notes_sync;
+        DROP TABLE IF EXISTS tombstones;
+        DROP TABLE IF EXISTS sync_state;
+
+        CREATE TABLE IF NOT EXISTS folders (
+            id   INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL COLLATE NOCASE UNIQUE
+        );
+        ALTER TABLE notes ADD COLUMN folder_id INTEGER REFERENCES folders(id) ON DELETE SET NULL;
+        ALTER TABLE notes ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX IF NOT EXISTS ix_notes_folder ON notes(folder_id);
+        """;
+
     public void Initialize()
     {
         using var connection = factory.Open();
 
+        int version;
         using (var versionCommand = connection.Command("PRAGMA user_version;"))
         {
-            var version = Convert.ToInt32(versionCommand.ExecuteScalar());
+            version = Convert.ToInt32(versionCommand.ExecuteScalar());
             if (version > SchemaVersion)
                 throw new InvalidOperationException(
                     "База создана более новой версией приложения. Установите свежую версию.");
@@ -47,6 +70,7 @@ public sealed class DatabaseInitializer(SqliteConnectionFactory factory)
         connection.Execute("PRAGMA journal_mode = WAL;");
         using var transaction = connection.BeginTransaction();
         connection.Execute(Schema);
+        if (version < 3) connection.Execute(FolderSchema);
         connection.Execute($"PRAGMA user_version = {SchemaVersion};");
         transaction.Commit();
     }

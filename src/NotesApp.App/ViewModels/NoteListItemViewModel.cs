@@ -19,7 +19,29 @@ public sealed class NoteListItemViewModel : ObservableObject
         IsPinned = note.IsPinned;
         AttachmentCount = note.AttachmentCount;
         UpdatedAtUtc = note.UpdatedAtUtc;
+        FolderId = note.FolderId;
+        _isHidden = note.IsHidden;
     }
+
+    private bool _isHidden;
+
+    public long? FolderId { get; set; }
+
+    public bool IsHidden
+    {
+        get => _isHidden;
+        set
+        {
+            if (!SetProperty(ref _isHidden, value)) return;
+            OnPropertyChanged(nameof(PreviewText));
+            OnPropertyChanged(nameof(HideMenuText));
+        }
+    }
+
+    public string HideMenuText => IsHidden ? "Показывать содержимое" : "Скрыть содержимое";
+
+    /// <summary>Что показывать в списке: у скрытой заметки текста нет, пока её не откроют.</summary>
+    public string PreviewText => IsHidden ? "🔒 Содержимое скрыто" : _preview;
 
     public long Id { get; }
 
@@ -37,6 +59,7 @@ public sealed class NoteListItemViewModel : ObservableObject
             var text = value.Length > 200 ? value[..200] : value;
             var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             SetProperty(ref _preview, line.Length == 0 ? "Нет текста" : line);
+            OnPropertyChanged(nameof(PreviewText));
         }
     }
 

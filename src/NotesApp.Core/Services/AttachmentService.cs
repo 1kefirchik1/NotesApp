@@ -46,6 +46,29 @@ public sealed class AttachmentService(IAttachmentRepository repository, IFileSto
             cleanup.Remove(StoredFileKind.Attachment, attachment.StoredPath);
     }
 
+    /// <summary>Удаляет несколько вложений. Ошибка на одном файле не мешает остальным.</summary>
+    /// <returns>Сколько вложений удалено.</returns>
+    public int DeleteMany(IEnumerable<Attachment> items)
+    {
+        var deleted = 0;
+        Exception? first = null;
+        foreach (var item in items)
+        {
+            try
+            {
+                Delete(item);
+                deleted++;
+            }
+            catch (Exception ex)
+            {
+                first ??= ex;
+            }
+        }
+
+        if (first is not null && deleted == 0) throw first;
+        return deleted;
+    }
+
     public string GetFullPath(Attachment attachment) =>
         files.GetFullPath(StoredFileKind.Attachment, attachment.StoredPath);
 

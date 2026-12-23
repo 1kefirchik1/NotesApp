@@ -1,6 +1,6 @@
 namespace NotesApp.Ui.Editor;
 
-/// <summary>Всё, что остальной код знает о редакторе. Реализация на WebView2 в EditorHost.</summary>
+/// <summary>Всё, что остальной код знает о редакторе. Реализация: встроенный редактор EditorView на WPF.</summary>
 public interface IEditorHost
 {
     event Action<long, string, string>? ContentChanged;      // id, html, текст
@@ -18,12 +18,14 @@ public interface IEditorHost
     /// <summary>Забирает изменения, которые редактор ещё не успел прислать сам.</summary>
     Task<EditorChange?> TakePendingAsync();
 
+    Task SetEditableAsync(bool editable);
     Task InsertImageAsync(long noteId, string url);
     Task SetThemeAsync(bool dark);
 
     /// <summary>Текст открытой заметки без оформления, с сохранением пробелов и строк.</summary>
     Task<string> GetTextAsync();
-    Task<bool> ExportPdfAsync(string path, string title, IReadOnlyList<string> attachmentLines);
+    /// <summary>Печать заметки. Выбрав принтер «Microsoft Print to PDF», получаем PDF-файл.</summary>
+    Task<bool> PrintAsync(string title, IReadOnlyList<string> attachmentLines);
     void Focus();
 }
 

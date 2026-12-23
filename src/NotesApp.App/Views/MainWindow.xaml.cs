@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
-using Microsoft.Web.WebView2.Core;
 using NotesApp.Core.Abstractions;
 using NotesApp.Core.Models;
 using NotesApp.Ui.Editor;
@@ -40,7 +39,19 @@ public partial class MainWindow : Window
     }
 
     public IEditorHost CreateEditorHost(string imagesFolder) =>
-        _editorHost = new EditorHost(Editor, imagesFolder, _logger);
+        _editorHost = ConfigureEditor(imagesFolder);
+
+    private IEditorHost ConfigureEditor(string imagesFolder)
+    {
+        NoteEditor.Configure(imagesFolder);
+        return NoteEditor;
+    }
+
+    private bool IsOverEditor(DragEventArgs e)
+    {
+        var point = e.GetPosition(NoteEditor);
+        return point.X >= 0 && point.Y >= 0 && point.X < NoteEditor.ActualWidth && point.Y < NoteEditor.ActualHeight;
+    }
 
     public void Attach(MainViewModel viewModel) => DataContext = _viewModel = viewModel;
 
@@ -56,11 +67,6 @@ public partial class MainWindow : Window
         try
         {
             await _viewModel!.StartAsync();
-        }
-        catch (WebView2RuntimeNotFoundException ex)
-        {
-            Fail(ex, "Не найден компонент Microsoft Edge WebView2 Runtime.\n" +
-                     "Скачайте его с сайта developer.microsoft.com/microsoft-edge/webview2 и запустите приложение снова.");
         }
         catch (Exception ex)
         {
@@ -95,9 +101,10 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    // Перетаскивание на заголовок или панель вложений. Над самим редактором файлы принимает WebView2.
+    // Перетаскивание на заголовок или панель вложений. Над самим редактором файлы принимает редактор.
     private void OnFileDragOver(object sender, DragEventArgs e)
     {
+        if (IsOverEditor(e)) return;
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         e.Effects = _viewModel?.HasNote == true ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
@@ -105,6 +112,7 @@ public partial class MainWindow : Window
 
     private void OnFileDrop(object sender, DragEventArgs e)
     {
+        if (IsOverEditor(e)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
         e.Handled = true;
         // Откладываем, чтобы не держать Проводник, пока идёт копирование и показываются окна.

@@ -11,10 +11,16 @@ public sealed class NoteService(
 {
     public const int MaxTitleLength = 300;
 
-    public IReadOnlyList<NoteSummary> List(string? query) => notes.List(query?.Trim());
+    /// <summary>Заметки без папки показываются по значению <see cref="NoFolder"/>.</summary>
+    public const long NoFolder = 0;
+
+    public IReadOnlyList<NoteSummary> List(string? query, long? folderId) => notes.List(query?.Trim(), folderId);
     public Note? Get(long id) => notes.Get(id);
-    public Note Create() => notes.Create();
+    public Note Create(long? folderId = null) =>
+        notes.Create(folderId is > NoFolder ? folderId : null);
     public void SetPinned(long id, bool pinned) => notes.SetPinned(id, pinned);
+    public void SetFolder(long id, long? folderId) => notes.SetFolder(id, folderId is > NoFolder ? folderId : null);
+    public void SetHidden(long id, bool hidden) => notes.SetHidden(id, hidden);
 
     public void UpdateTitle(long id, string title) => notes.UpdateTitle(id, NormalizeTitle(title));
 
@@ -23,7 +29,7 @@ public sealed class NoteService(
 
     /// <summary>Заметка с тем же названием и содержимым, чтобы не плодить копии одного файла.</summary>
     public long? FindIdentical(string title, string html) =>
-        notes.List(title)
+        notes.List(title, null)
             .Where(n => n.Title == title)
             .Select(n => (long?)n.Id)
             .FirstOrDefault(id => notes.Get(id!.Value)?.Content == html);

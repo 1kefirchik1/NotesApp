@@ -60,6 +60,7 @@ public partial class App : Application
             var settingsStore = new JsonSettingsStore(paths);
             var settings = settingsStore.Load();
 
+            var folders = new FolderService(new FolderRepository(factory));
             var notes = new NoteService(noteRepository, attachmentRepository, files, cleanup);
             var attachments = new AttachmentService(attachmentRepository, files, cleanup);
             var themes = new ThemeService();
@@ -72,7 +73,7 @@ public partial class App : Application
             var images = new ImageService(files);
 
             _viewModel = new MainViewModel(
-                notes, attachments, images, new FileImportService(notes, attachments, images),
+                notes, folders, attachments, images, new FileImportService(notes, attachments, images),
                 new HtmlExportService(files),
                 editor, dialogs, new AutoSaveService(notes, _logger), themes,
                 new ScreenCaptureService(), new FileIconProvider(), new FileLauncher(),

@@ -1,6 +1,6 @@
 namespace NotesApp.Core.Models;
 
-/// <summary>Заметка целиком. Content хранит HTML редактора, PlainText нужен для поиска и превью.</summary>
+/// <summary>Заметка целиком. Content хранит HTML заметки, PlainText нужен для поиска и превью.</summary>
 public sealed record Note(
     long Id,
     string Title,
@@ -8,4 +8,6 @@ public sealed record Note(
     string PlainText,
     bool IsPinned,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    long? FolderId = null,
+    bool IsHidden = false);

@@ -1,14 +1,13 @@
-﻿; Установщик приложения "Заметки". Собирается через build.cmd (или ISCC.exe installer\NotesApp.iss).
+﻿; Установщик приложения "Заметки". Собирается через GitHub Actions (или ISCC.exe installer\NotesApp.iss).
 #define AppName "Заметки"
 #define AppExe "NotesApp.exe"
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #define PublishDir "..\dist\publish"
-#define WebView2Setup "MicrosoftEdgeWebview2Setup.exe"
 
 #ifnexist AddBackslash(SourcePath) + PublishDir + "\" + AppExe
-  #error Сначала соберите приложение: запустите build.cmd в корне проекта.
+  #error Сначала опубликуйте приложение: dotnet publish src\NotesApp.App\NotesApp.App.csproj -c Release -r win-x64 --self-contained true -o dist\publish
 #endif
 
 [Setup]
@@ -46,9 +45,6 @@ Name: "contextmenu"; Description: "Добавить пункт «Открыть 
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
-#ifexist AddBackslash(SourcePath) + "redist\" + WebView2Setup
-Source: "redist\{#WebView2Setup}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
-#endif
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -80,25 +76,6 @@ Root: HKA; Subkey: "Software\Classes\*\shell\NotesApp"; ValueType: string; Value
 Root: HKA; Subkey: "Software\Classes\*\shell\NotesApp\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: contextmenu
 
 [Run]
-#ifexist AddBackslash(SourcePath) + "redist\" + WebView2Setup
-Filename: "{tmp}\{#WebView2Setup}"; Parameters: "/silent /install"; StatusMsg: "Устанавливается Microsoft Edge WebView2..."; Check: NeedsWebView2; Flags: waituntilterminated
-#endif
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 ; Заметки в %APPDATA%\NotesApp при удалении программы намеренно сохраняются.
-
-[Code]
-const
-  WebView2Key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
-
-function HasRuntime(Root: Integer; Key: String): Boolean;
-var
-  Version: String;
-begin
-  Result := RegQueryStringValue(Root, Key, 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0');
-end;
-
-function NeedsWebView2: Boolean;
-begin
-  Result := not (HasRuntime(HKLM32, 'SOFTWARE\' + WebView2Key) or HasRuntime(HKCU, 'Software\' + WebView2Key));
-end;

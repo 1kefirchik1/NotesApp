@@ -4,51 +4,47 @@
     <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="8,4">
         <DockPanel>
             <DockPanel DockPanel.Dock="Top">
-                <Button DockPanel.Dock="Right" Content="📎 Прикрепить файл" Command="{Binding AttachCommand}"/>
+                <Button DockPanel.Dock="Right" Content="Прикрепить файл" Command="{Binding AttachCommand}"/>
+                <Button DockPanel.Dock="Right" Content="Удалить выбранные"
+                        ToolTip="Выделите несколько вложений (Ctrl или Shift) и удалите сразу. Клавиша Delete делает то же."
+                        Command="{Binding RemoveSelectedAttachmentsCommand}"
+                        CommandParameter="{Binding SelectedItems, ElementName=List}"/>
                 <TextBlock Text="{Binding AttachmentsHeader}" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
-            <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Attachments}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border CornerRadius="6" Margin="0,2" Padding="2">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="Transparent"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource PinnedBrush}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
+            <ListBox x:Name="List" MaxHeight="190" ItemsSource="{Binding Attachments}" SelectionMode="Extended"
+                     BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.InputBindings>
+                    <KeyBinding Key="Delete" Command="{Binding RemoveSelectedAttachmentsCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=List}"/>
+                </ListBox.InputBindings>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,1">
+                            <Button DockPanel.Dock="Right" Content="Удалить" ToolTip="Удалить это вложение"
+                                    Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                            <Button DockPanel.Dock="Right" Content="Сохранить как…"
+                                    Command="{Binding DataContext.SaveAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                            <Button DockPanel.Dock="Left" Content="{Binding StarText}" ToolTip="{Binding StarTip}"
+                                    Command="{Binding DataContext.PinAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                            <Button HorizontalContentAlignment="Left" ToolTip="Открыть файл"
+                                    Command="{Binding DataContext.OpenAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="✕" ToolTip="Удалить вложение"
-                                            Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button DockPanel.Dock="Right" Content="Сохранить как…"
-                                            Command="{Binding DataContext.SaveAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button DockPanel.Dock="Left" Content="{Binding StarText}" ToolTip="{Binding StarTip}"
-                                            Command="{Binding DataContext.PinAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button HorizontalContentAlignment="Left" ToolTip="Открыть файл"
-                                            Command="{Binding DataContext.OpenAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}">
-                                        <DockPanel>
-                                            <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,8,0"/>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="10,0,0,0"
-                                                       VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
-                                            <TextBlock Text="{Binding FileName}" VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </DockPanel>
-                                    </Button>
+                                    <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,8,0"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="10,0,0,0"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                                    <TextBlock Text="{Binding FileName}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                            </Button>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </DockPanel>
     </Border>
 </UserControl>

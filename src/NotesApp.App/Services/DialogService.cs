@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Microsoft.Win32;
+using NotesApp.Ui.Views;
 
 namespace NotesApp.Ui.Services;
 
@@ -26,6 +27,13 @@ public sealed class DialogService(Window owner)
     public bool Confirm(string message) =>
         MessageBox.Show(owner, message, Caption, MessageBoxButton.YesNo, MessageBoxImage.Question,
             MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    /// <summary>Спрашивает одну строку текста. null, если человек отказался.</summary>
+    public string? Prompt(string title, string label, string initial = "")
+    {
+        var window = new InputWindow(title, label, initial) { Owner = owner };
+        return window.ShowDialog() == true ? window.Value : null;
+    }
 
     public IReadOnlyList<string> PickFiles(string title, string filter)
     {
