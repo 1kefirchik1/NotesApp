@@ -9,15 +9,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
+        with: { dotnet-version: 10.0.x }
+      - name: Сборка приложения
+        run: dotnet publish src/NotesApp.App/NotesApp.App.csproj -c Release -r win-x64 --self-contained true -o dist/publish
       - name: Inno Setup
         run: choco install innosetup -y --no-progress
-      - name: Build
+      - name: Установщик
         shell: pwsh
-        run: ./build.ps1
+        run: |
+          [xml]$props = Get-Content Directory.Build.props -Encoding UTF8
+          $version = $props.Project.PropertyGroup.Version
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\NotesApp.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup вернул ошибку' }
       - uses: actions/upload-artifact@v5
         with:
           name: NotesApp-Setup
           path: dist/NotesApp-Setup-*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: NotesApp-portable
+          path: dist/publish
           if-no-files-found: error
