@@ -8,15 +8,15 @@
                 <Button DockPanel.Dock="Right" Content="Удалить выбранные"
                         ToolTip="Выделите несколько вложений (Ctrl или Shift) и удалите сразу. Клавиша Delete делает то же."
                         Command="{Binding RemoveSelectedAttachmentsCommand}"
-                        CommandParameter="{Binding SelectedItems, ElementName=List}"/>
+                        CommandParameter="{Binding SelectedItems, ElementName=FileList}"/>
                 <TextBlock Text="{Binding AttachmentsHeader}" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
-            <ListBox x:Name="List" MaxHeight="190" ItemsSource="{Binding Attachments}" SelectionMode="Extended"
+            <ListBox x:Name="FileList" MaxHeight="190" ItemsSource="{Binding Attachments}" SelectionMode="Extended"
                      BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.InputBindings>
                     <KeyBinding Key="Delete" Command="{Binding RemoveSelectedAttachmentsCommand}"
-                                CommandParameter="{Binding SelectedItems, ElementName=List}"/>
+                                CommandParameter="{Binding SelectedItems, ElementName=FileList}"/>
                 </ListBox.InputBindings>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
