@@ -20,27 +20,26 @@
                 </ListBox.InputBindings>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel Margin="0,1">
-                            <Button DockPanel.Dock="Right" Content="Удалить" ToolTip="Удалить это вложение"
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
+                                      ToolTip="Выбрать для удаления"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                            <Button DockPanel.Dock="Right" Content="Удалить"
                                     Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}"/>
                             <Button DockPanel.Dock="Right" Content="Сохранить как…"
                                     Command="{Binding DataContext.SaveAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}"/>
-                            <Button DockPanel.Dock="Left" Content="{Binding StarText}" ToolTip="{Binding StarTip}"
+                            <Button DockPanel.Dock="Right" Content="{Binding StarText}" ToolTip="{Binding StarTip}"
                                     Command="{Binding DataContext.PinAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}"/>
-                            <Button HorizontalContentAlignment="Left" ToolTip="Открыть файл"
+                            <Button DockPanel.Dock="Right" Content="Открыть"
                                     Command="{Binding DataContext.OpenAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}">
-                                <DockPanel>
-                                    <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,8,0"/>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="10,0,0,0"
-                                               VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
-                                    <TextBlock Text="{Binding FileName}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"/>
-                                </DockPanel>
-                            </Button>
+                                    CommandParameter="{Binding}"/>
+                            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="22" Height="22" Margin="0,0,8,0"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="10,0"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

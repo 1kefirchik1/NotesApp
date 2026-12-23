@@ -94,6 +94,14 @@ public partial class MainWindow : Window
         base.OnPreviewKeyDown(e);
     }
 
+    private void OnFolderMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { ContextMenu: { } menu } button) return;
+        menu.PlacementTarget = button;
+        menu.DataContext = DataContext;
+        menu.IsOpen = true;
+    }
+
     private void OnTitleKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;

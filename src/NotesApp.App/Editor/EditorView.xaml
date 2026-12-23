@@ -1,27 +1,46 @@
 <UserControl x:Class="NotesApp.Ui.Editor.EditorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Margin" Value="1"/>
+            <Setter Property="MinWidth" Value="30"/>
+        </Style>
+        <Style x:Key="Divider" TargetType="Border">
+            <Setter Property="Width" Value="1"/>
+            <Setter Property="Margin" Value="5,5"/>
+            <Setter Property="Background" Value="{DynamicResource LineBrush}"/>
+        </Style>
+    </UserControl.Resources>
     <DockPanel>
-        <WrapPanel x:Name="Toolbar" DockPanel.Dock="Top" Margin="4,2">
-            <Button Content="Отменить" ToolTip="Отменить (Ctrl+Z)" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Box}"/>
-            <Button Content="Повторить" ToolTip="Повторить (Ctrl+Y)" Command="ApplicationCommands.Redo" CommandTarget="{Binding ElementName=Box}"/>
-            <Button Content="Ж" FontWeight="Bold" ToolTip="Жирный (Ctrl+B)" Command="EditingCommands.ToggleBold" CommandTarget="{Binding ElementName=Box}"/>
-            <Button Content="К" FontStyle="Italic" ToolTip="Курсив (Ctrl+I)" Command="EditingCommands.ToggleItalic" CommandTarget="{Binding ElementName=Box}"/>
-            <Button Content="Ч" ToolTip="Подчёркнутый (Ctrl+U)" Command="EditingCommands.ToggleUnderline" CommandTarget="{Binding ElementName=Box}"/>
-            <Button Content="З" ToolTip="Зачёркнутый" Click="OnStrike"/>
-            <Button Content="Цвет" ToolTip="Цвет текста" Click="OnColor"/>
-            <Button Content="H1" ToolTip="Крупный заголовок" Click="OnH1"/>
-            <Button Content="H2" ToolTip="Заголовок" Click="OnH2"/>
-            <Button Content="Текст" ToolTip="Обычный текст" Click="OnPlain"/>
-            <Button Content="Список" ToolTip="Маркированный список" Click="OnBullets"/>
-            <Button Content="Нумерация" ToolTip="Нумерованный список" Click="OnNumbers"/>
-            <Button Content="Задачи" ToolTip="Список задач" Click="OnChecklist"/>
-            <Button Content="Очистить" ToolTip="Убрать оформление" Click="OnClearFormat"/>
-            <Button Content="Картинка" ToolTip="Вставить картинку" Tag="insertImage" Click="OnCommand"/>
-            <Button Content="Рисунок" ToolTip="Нарисовать" Tag="draw" Click="OnCommand"/>
-            <Button Content="Снимок" ToolTip="Снимок области экрана" Tag="capture" Click="OnCommand"/>
-            <Button Content="Файл" ToolTip="Прикрепить файл" Tag="attach" Click="OnCommand"/>
-        </WrapPanel>
+        <Border x:Name="Toolbar" DockPanel.Dock="Top" Margin="10,4" Padding="4" CornerRadius="10"
+                Background="{DynamicResource PanelBrush}">
+            <WrapPanel>
+                <Button Content="Отменить" ToolTip="Ctrl+Z" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Box}"/>
+                <Button Content="Повторить" ToolTip="Ctrl+Y" Command="ApplicationCommands.Redo" CommandTarget="{Binding ElementName=Box}"/>
+                <Border Style="{StaticResource Divider}"/>
+                <Button Content="Ж" ToolTip="Жирный (Ctrl+B)" FontWeight="Bold" Command="EditingCommands.ToggleBold" CommandTarget="{Binding ElementName=Box}"/>
+                <Button Content="К" ToolTip="Курсив (Ctrl+I)" FontStyle="Italic" Command="EditingCommands.ToggleItalic" CommandTarget="{Binding ElementName=Box}"/>
+                <Button Content="Ч" ToolTip="Подчёркнутый (Ctrl+U)" Command="EditingCommands.ToggleUnderline" CommandTarget="{Binding ElementName=Box}"/>
+                <Button Content="З" ToolTip="Зачёркнутый" Click="OnStrike"/>
+                <Button Content="Цвет" ToolTip="Цвет текста" Click="OnColor"/>
+                <Button Content="Очистить" ToolTip="Убрать оформление" Click="OnClearFormat"/>
+                <Border Style="{StaticResource Divider}"/>
+                <Button Content="H1" ToolTip="Крупный заголовок" Click="OnH1"/>
+                <Button Content="H2" ToolTip="Заголовок" Click="OnH2"/>
+                <Button Content="Текст" ToolTip="Обычный текст" Click="OnPlain"/>
+                <Border Style="{StaticResource Divider}"/>
+                <Button Content="Список" ToolTip="Маркированный список" Click="OnBullets"/>
+                <Button Content="Нумерация" ToolTip="Нумерованный список" Click="OnNumbers"/>
+                <Button Content="Задачи" ToolTip="Список задач" Click="OnChecklist"/>
+                <Border Style="{StaticResource Divider}"/>
+                <Button Content="Картинка" ToolTip="Вставить картинку" Tag="insertImage" Click="OnCommand"/>
+                <Button Content="Рисунок" ToolTip="Нарисовать" Tag="draw" Click="OnCommand"/>
+                <Button Content="Снимок" ToolTip="Снимок области экрана" Tag="capture" Click="OnCommand"/>
+                <Button Content="Файл" ToolTip="Прикрепить файл" Tag="attach" Click="OnCommand"/>
+            </WrapPanel>
+        </Border>
         <RichTextBox x:Name="Box" AcceptsTab="True" IsDocumentEnabled="True" BorderThickness="0"
                      VerticalScrollBarVisibility="Auto" FontSize="15" FontFamily="Segoe UI"
                      Background="{DynamicResource BackBrush}" Foreground="{DynamicResource TextBrush}"

@@ -36,6 +36,7 @@ public partial class EditorView : UserControl, IEditorHost
     {
         InitializeComponent();
         Box.Document = NewEmpty();
+        Box.ContextMenu = BuildTextMenu();
         _timer.Tick += (_, _) =>
         {
             _timer.Stop();
@@ -447,7 +448,20 @@ public partial class EditorView : UserControl, IEditorHost
     private void OnRightDown(object sender, MouseButtonEventArgs e)
     {
         _contextImage = FindImage(e.OriginalSource as DependencyObject);
-        Box.ContextMenu = _contextImage is null || Box.IsReadOnly ? null : BuildImageMenu(_contextImage);
+        Box.ContextMenu = _contextImage is null || Box.IsReadOnly ? BuildTextMenu() : BuildImageMenu(_contextImage);
+    }
+
+    /// <summary>Своё меню вместо системного: системное остаётся светлым в тёмной теме.</summary>
+    private ContextMenu BuildTextMenu()
+    {
+        var menu = new ContextMenu();
+        foreach (var (name, command) in new[]
+                 {
+                     ("Вырезать", ApplicationCommands.Cut), ("Копировать", ApplicationCommands.Copy),
+                     ("Вставить", ApplicationCommands.Paste), ("Выделить всё", ApplicationCommands.SelectAll)
+                 })
+            menu.Items.Add(new MenuItem { Header = name, Command = command, CommandTarget = Box });
+        return menu;
     }
 
     private static Image? FindImage(DependencyObject? source)

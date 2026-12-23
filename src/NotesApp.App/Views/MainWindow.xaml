@@ -21,42 +21,49 @@
 
         <DockPanel Background="{DynamicResource PanelBrush}" AllowDrop="True"
                    PreviewDragOver="OnOpenDragOver" PreviewDrop="OnOpenDrop">
-            <Grid DockPanel.Dock="Top" Margin="8,8,8,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"/>
-                <TextBlock Text="Поиск (Ctrl+F)" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                           Foreground="{DynamicResource MutedBrush}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <Button Grid.Column="1" Content="Новая" ToolTip="Новая заметка (Ctrl+N)" Command="{Binding NewNoteCommand}"/>
-                <Button Grid.Column="2" Content="Открыть" ToolTip="Открыть файл (Ctrl+O)" Command="{Binding OpenFileCommand}"/>
-                <Button Grid.Column="3" Content="Тема" ToolTip="Светлая или тёмная тема" Command="{Binding ToggleThemeCommand}"/>
-            </Grid>
-
-            <StackPanel DockPanel.Dock="Top" Margin="8,0,8,4">
-                <ComboBox ItemsSource="{Binding FolderFilters}" SelectedItem="{Binding SelectedFilter}"
-                          ToolTip="Показывать заметки из папки"/>
-                <WrapPanel Margin="0,4,0,0">
-                    <Button Content="Новая папка" Command="{Binding NewFolderCommand}"/>
-                    <Button Content="Переименовать" ToolTip="Переименовать папку"
-                            Command="{Binding RenameFolderCommand}" IsEnabled="{Binding IsRealFolderSelected}"/>
-                    <Button Content="Удалить" ToolTip="Удалить папку (заметки останутся)"
-                            Command="{Binding DeleteFolderCommand}" IsEnabled="{Binding IsRealFolderSelected}"/>
-                </WrapPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="12,12,12,6">
+                <Grid>
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"/>
+                    <TextBlock Text="Поиск (Ctrl+F)" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <DockPanel Margin="0,8,0,0">
+                    <Button DockPanel.Dock="Right" Content="Открыть" Margin="6,0,0,0"
+                            ToolTip="Открыть файл (Ctrl+O)" Command="{Binding OpenFileCommand}"/>
+                    <Button Style="{StaticResource AccentButton}" Content="Новая заметка" ToolTip="Ctrl+N"
+                            Command="{Binding NewNoteCommand}"/>
+                </DockPanel>
+                <DockPanel Margin="0,8,0,0">
+                    <Button DockPanel.Dock="Right" Content="Папки" Margin="6,0,0,0" Click="OnFolderMenu"
+                            ToolTip="Создать, переименовать или удалить папку">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Новая папка" Command="{Binding NewFolderCommand}"/>
+                                <MenuItem Header="Переименовать" Command="{Binding RenameFolderCommand}"
+                                          IsEnabled="{Binding IsRealFolderSelected}"/>
+                                <MenuItem Header="Удалить папку" Command="{Binding DeleteFolderCommand}"
+                                          IsEnabled="{Binding IsRealFolderSelected}"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <ComboBox ItemsSource="{Binding FolderFilters}" SelectedItem="{Binding SelectedFilter}"
+                              ToolTip="Показывать заметки из папки"/>
+                </DockPanel>
             </StackPanel>
+
+            <Button DockPanel.Dock="Bottom" Content="Сменить тему" Margin="12,6,12,8" HorizontalAlignment="Left"
+                    Command="{Binding ToggleThemeCommand}"/>
 
             <ListBox x:Name="NoteList" ItemsSource="{Binding Notes}" SelectedItem="{Binding SelectedNote}">
                 <ListBox.InputBindings>
@@ -96,7 +103,7 @@
             </ListBox>
         </DockPanel>
 
-        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+        <GridSplitter Grid.Column="1" Width="1" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                       Background="{DynamicResource LineBrush}"/>
 
         <Grid Grid.Column="2" AllowDrop="True" Background="{DynamicResource BackBrush}"
@@ -108,20 +115,21 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <DockPanel Margin="8" Visibility="{Binding HasNote, Converter={StaticResource Visible}}">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <ComboBox ItemsSource="{Binding FolderTargets}" SelectedItem="{Binding CurrentFolder}"
-                              MinWidth="110" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Папка заметки"/>
-                    <Button Content="{Binding HideButtonText}" Command="{Binding ToggleHiddenCommand}"
-                            ToolTip="В списке слева вместо текста будет надпись «Содержимое скрыто»"/>
-                    <Button Content="{Binding PinButtonText}" Command="{Binding TogglePinCommand}"/>
-                    <Button Content="Экспорт…" Command="{Binding ExportCommand}"/>
-                    <Button Content="Удалить" Command="{Binding DeleteNoteCommand}"/>
-                </StackPanel>
-                <TextBox x:Name="TitleBox" FontSize="20" FontWeight="SemiBold" MaxLength="300"
+            <StackPanel Margin="10,10,10,4" Visibility="{Binding HasNote, Converter={StaticResource Visible}}">
+                <TextBox x:Name="TitleBox" FontSize="22" FontWeight="SemiBold" MaxLength="300"
+                         Background="Transparent" BorderBrush="Transparent"
                          ToolTip="Название заметки" KeyDown="OnTitleKeyDown"
                          Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
-            </DockPanel>
+                <WrapPanel Margin="0,6,0,0">
+                    <ComboBox ItemsSource="{Binding FolderTargets}" SelectedItem="{Binding CurrentFolder}"
+                              MinWidth="140" Margin="0,0,8,0" ToolTip="Папка заметки"/>
+                    <Button Content="{Binding PinButtonText}" Command="{Binding TogglePinCommand}"/>
+                    <Button Content="{Binding HideButtonText}" Command="{Binding ToggleHiddenCommand}"
+                            ToolTip="В списке слева вместо текста будет надпись «Содержимое скрыто»"/>
+                    <Button Content="Экспорт…" Command="{Binding ExportCommand}"/>
+                    <Button Content="Удалить" Command="{Binding DeleteNoteCommand}"/>
+                </WrapPanel>
+            </StackPanel>
 
             <editor:EditorView x:Name="NoteEditor" Grid.Row="1"
                                Visibility="{Binding HasNote, Converter={StaticResource Visible}}"/>
