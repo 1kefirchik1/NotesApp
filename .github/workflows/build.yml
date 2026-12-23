@@ -2,49 +2,49 @@ name: build
 on:
   push:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Версия релиза, например 1.0 (пусто: только сборка)'
+        required: false
+
+permissions:
+  contents: write
 
 jobs:
   installer:
     runs-on: windows-latest
+    env:
+      RELEASE: ${{ github.event.inputs.release }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: 10.0.x }
-      - name: Удаление старых файлов
+      - name: Версия
         shell: pwsh
         run: |
-          $old = @(
-            'src/NotesApp.App/Editor/EditorHost.cs',
-            'src/NotesApp.App/Editor/wwwroot',
-            'src/NotesApp.App/ViewModels/MainViewModel.Sync.cs',
-            'src/NotesApp.App/Views/AccountWindow.xaml',
-            'src/NotesApp.App/Views/AccountWindow.xaml.cs',
-            'src/NotesApp.App/Services/DpapiTokenProtector.cs',
-            'src/NotesApp.App/Services/SyncDefaults.cs',
-            'src/NotesApp.Core/Sync',
-            'src/NotesApp.Storage/Repositories/SyncStore.cs'
-          )
-          foreach ($path in $old) {
-            if (Test-Path $path) { Remove-Item $path -Recurse -Force; Write-Host "Удалено: $path" }
-          }
+          [xml]$props = Get-Content Directory.Build.props -Encoding UTF8
+          $version = if ($env:RELEASE) { $env:RELEASE.Trim().TrimStart('v') } else { $props.Project.PropertyGroup.Version }
+          "VERSION=$version" >> $env:GITHUB_ENV
       - name: Сборка приложения
-        run: dotnet publish src/NotesApp.App/NotesApp.App.csproj -c Release -r win-x64 --self-contained true -o dist/publish
+        shell: pwsh
+        run: dotnet publish src/NotesApp.App/NotesApp.App.csproj -c Release -r win-x64 --self-contained true -o dist/publish "-p:Version=$env:VERSION"
       - name: Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Установщик
         shell: pwsh
         run: |
-          [xml]$props = Get-Content Directory.Build.props -Encoding UTF8
-          $version = $props.Project.PropertyGroup.Version
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\NotesApp.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" installer\NotesApp.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup вернул ошибку' }
       - uses: actions/upload-artifact@v5
         with:
           name: NotesApp-Setup
           path: dist/NotesApp-Setup-*.exe
           if-no-files-found: error
-      - uses: actions/upload-artifact@v5
-        with:
-          name: NotesApp-portable
-          path: dist/publish
-          if-no-files-found: error
+      - name: Релиз
+        if: env.RELEASE != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$env:VERSION" "dist/NotesApp-Setup-$env:VERSION.exe" --target $env:GITHUB_SHA --title "Заметки $env:VERSION" --notes "Установщик для Windows 10/11 x64."
+          if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать релиз' }
