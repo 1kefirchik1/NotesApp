@@ -116,10 +116,25 @@
             </Grid.RowDefinitions>
 
             <StackPanel Margin="10,10,10,4" Visibility="{Binding HasNote, Converter={StaticResource Visible}}">
-                <TextBox x:Name="TitleBox" FontSize="22" FontWeight="SemiBold" MaxLength="300"
-                         Background="Transparent" BorderBrush="Transparent"
-                         ToolTip="Название заметки" KeyDown="OnTitleKeyDown"
-                         Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
+                <Grid>
+                    <TextBox x:Name="TitleBox" FontSize="22" FontWeight="SemiBold" MaxLength="300"
+                             ToolTip="Название заметки" KeyDown="OnTitleKeyDown"
+                             Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="Название заметки" FontSize="22" Margin="10,0" VerticalAlignment="Center"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=TitleBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
                 <WrapPanel Margin="0,6,0,0">
                     <ComboBox ItemsSource="{Binding FolderTargets}" SelectedItem="{Binding CurrentFolder}"
                               MinWidth="140" Margin="0,0,8,0" ToolTip="Папка заметки"/>
